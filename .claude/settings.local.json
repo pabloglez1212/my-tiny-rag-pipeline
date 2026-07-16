@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv/bin/pip show *)",
+      "Bash(.venv/bin/pip install *)",
+      "Bash(.venv/bin/python src/fetch.py)",
+      "Bash(.venv/bin/python --version)",
+      "Bash(.venv/bin/pip index *)",
+      "Bash(.venv/bin/python *)",
+      "Bash(../.venv/bin/python search.py)"
+    ]
+  }
+}
