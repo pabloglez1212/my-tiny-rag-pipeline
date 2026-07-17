@@ -7,7 +7,9 @@
       "Bash(.venv/bin/python --version)",
       "Bash(.venv/bin/pip index *)",
       "Bash(.venv/bin/python *)",
-      "Bash(../.venv/bin/python search.py)"
+      "Bash(../.venv/bin/python search.py)",
+      "Bash(../.venv/bin/python -c ' *)",
+      "Bash(../.venv/bin/python bm25_index.py)"
     ]
   }
 }
