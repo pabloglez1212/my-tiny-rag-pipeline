@@ -9,7 +9,12 @@
       "Bash(.venv/bin/python *)",
       "Bash(../.venv/bin/python search.py)",
       "Bash(../.venv/bin/python -c ' *)",
-      "Bash(../.venv/bin/python bm25_index.py)"
+      "Bash(../.venv/bin/python bm25_index.py)",
+      "Skill(claude-api)",
+      "Bash(env)",
+      "Bash(brew --prefix)",
+      "Bash(xattr -d com.apple.quarantine \"$\\(brew --prefix\\)/bin/ant\")",
+      "Bash(ant --version)"
     ]
   }
 }

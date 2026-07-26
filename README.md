@@ -63,7 +63,8 @@ See the docstrings in `src/chunker.py` for the tradeoffs behind each one.
 
 ### 3. Search
 
-See below.
+See "Using the Searcher" below for vector search, "Lexical search" for BM25,
+and "Hybrid search" for combining both via Reciprocal Rank Fusion.
 
 ## Using the Searcher (`src/search.py`)
 
@@ -113,6 +114,101 @@ Internally, `search()` embeds the query, scores it against every chunk via
 pre-normalized to unit length — see that function's docstring for the
 math), and returns the top-k matches.
 
+## Lexical search (`src/bm25_index.py`)
+
+A second, independent way to search the same corpus: BM25, the classic
+keyword/lexical ranking algorithm (no embeddings, no semantic meaning —
+just word overlap, term frequency, and document length normalization).
+Operates at whole-article granularity rather than chunk granularity — see
+`bm25_search()`'s docstring for why that's the right granularity for a
+lexical method, unlike the vector pipeline above.
+
+```
+.venv/bin/python src/bm25_index.py "Federal Reserve interest rates"   # one query
+.venv/bin/python src/bm25_index.py                                    # 5 built-in test queries
+```
+
+`build_bm25()` rebuilds the index from scratch on every run (tokenizing
+~25 articles takes ~50ms — cheap enough not to bother caching to disk,
+unlike the embedding step). `bm25_search(query, bm25_model, article_ids, k=10)`
+returns `{"article_id": ..., "score": ..., "rank": ...}` dicts.
+
+## Hybrid search (`src/hybrid_search.py`)
+
+Combines BM25 and vector search results using Reciprocal Rank Fusion (RRF)
+— merges two rankings by their rank position, not their raw scores, since
+BM25 scores and cosine similarity scores live on incompatible scales (see
+`reciprocal_rank_fusion()`'s docstring for the full reasoning, including
+why `k=60` isn't an arbitrary constant).
+
+```
+.venv/bin/python src/hybrid_search.py "what is quantitative easing"   # one query
+.venv/bin/python src/hybrid_search.py                                  # 4 built-in test queries
+```
+
+The no-argument run prints BM25-alone, vector-alone, and hybrid-fused
+top-3 results side by side for each test query, so you can see concretely
+where fusion helps (e.g. suppressing a noisy BM25 top result when vector
+search's ranking is more reliable) versus where it doesn't add much (e.g.
+when both methods already agree).
+
+```python
+from hybrid_search import hybrid_search
+
+results = hybrid_search("what is quantitative easing", strategy="semantic", k_final=5)
+for r in results:
+    print(r["rrf_score"], r["id"])
+```
+
+## Query classification (`src/classifier.py`)
+
+Classifies a search query's intent (`navigational` / `factual` /
+`exploratory`) via an LLM call, plus extracted entities and a
+cleaned-up/expanded rewrite of the query — the "router" stage that would
+sit upstream of retrieval in a full pipeline, deciding how to handle a
+query before searching for it. No corpus/index needed to run this one.
+
+```
+.venv/bin/python src/classifier.py "what is quantitative easing"   # one query
+.venv/bin/python src/classifier.py                                  # 9 built-in test queries
+```
+
+```python
+from classifier import classify_query
+
+result = classify_query("Jerome Powell press conference today")
+# {"intent": "navigational", "entities": ["Jerome Powell"],
+#  "rewritten_query": "...", "confidence": 0.9}
+```
+
+On any failure (bad network, API error, malformed model output), returns
+a safe fallback (`{"intent": "factual", "entities": [], "rewritten_query": query, "confidence": 0.0}`)
+instead of raising — see `classify_query()`'s docstring for why that
+matters on a function that runs on every incoming query.
+
+### Authentication
+
+This code never hardcodes an API key — see the module docstring at the
+top of `src/classifier.py` for the full reasoning and the exact
+resolution order. Two ways to authenticate, either works with zero code
+changes:
+
+1. **A real Anthropic API key** — set the `ANTHROPIC_API_KEY` environment
+   variable (from [console.anthropic.com](https://console.anthropic.com)).
+2. **No separate API key** — install the `ant` CLI
+   (`brew install anthropics/tap/ant` on macOS, then
+   `xattr -d com.apple.quarantine "$(brew --prefix)/bin/ant"` to clear the
+   macOS quarantine flag on the binary) and run `ant auth login` once. It
+   opens a browser, authenticates, and stores a token that
+   `anthropic.Anthropic()` picks up automatically from then on — nothing
+   to set in the shell or in code. Check it worked with `ant auth status`.
+
+   Worth knowing: this still bills through the Anthropic API (same product
+   `ANTHROPIC_API_KEY` accesses) — `ant auth login` only removes the step
+   of generating and copy-pasting a key, it doesn't make usage free, and
+   it's a different thing from a Claude.ai chat subscription (Pro/Max),
+   which doesn't grant API access on its own.
+
 ## Project layout
 
 ```
@@ -128,5 +224,8 @@ src/
   chunker.py             # splits article text into chunks (3 strategies)
   embedder.py            # wraps sentence-transformers: embed(texts) -> np.ndarray
   index.py               # ties fetch->chunk->embed together, saves to data/<strategy>/
-  search.py              # loads an index, answers queries by cosine similarity
+  search.py              # loads an index, answers queries by cosine similarity (vector search)
+  bm25_index.py           # lexical/keyword search over corpus/ (no embeddings)
+  hybrid_search.py        # fuses search.py + bm25_index.py results via Reciprocal Rank Fusion
+  classifier.py           # LLM call: classifies a query's intent (navigational/factual/exploratory)
 ```
