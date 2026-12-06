@@ -32,8 +32,10 @@ previous one's output on disk.
 .venv/bin/python src/fetch.py
 ```
 
-Downloads ~25 Wikipedia articles (Federal Reserve, inflation, AI, climate
-change, Supreme Court, etc. — see `ARTICLE_TITLES` in `src/fetch.py`) as
+Downloads 75 Wikipedia articles (Federal Reserve, inflation, AI, climate
+change, Supreme Court, health, media, sports, etc. — see `ARTICLE_TITLES`
+in `src/fetch.py`; the original 25 were expanded to 75 so clustering and
+evals have enough overlapping themes to be interesting) as
 plain `.txt` files into `corpus/`. Safe to re-run: articles already saved
 to disk are skipped.
 
@@ -55,9 +57,9 @@ them later:
 
 | Strategy         | What it does                                  | Chunk count | Avg length |
 |-------------------|-----------------------------------------------|-------------|------------|
-| `fixed`           | Fixed-size character windows, no overlap       | 2822        | ~497 chars |
-| `fixed_overlap`   | Fixed-size windows with overlapping boundaries | 3521        | ~498 chars |
-| `semantic`        | Splits on paragraph breaks (`\n\n`)            | 1178        | ~1189 chars (highly variable) |
+| `fixed`           | Fixed-size character windows, no overlap       | 8784        | ~498 chars |
+| `fixed_overlap`   | Fixed-size windows with overlapping boundaries | 10974       | ~498 chars |
+| `semantic`        | Splits on paragraph breaks (`\n\n`)            | 3506        | ~1245 chars (highly variable) |
 
 See the docstrings in `src/chunker.py` for the tradeoffs behind each one.
 
@@ -129,7 +131,7 @@ lexical method, unlike the vector pipeline above.
 ```
 
 `build_bm25()` rebuilds the index from scratch on every run (tokenizing
-~25 articles takes ~50ms — cheap enough not to bother caching to disk,
+~75 articles takes well under a second — cheap enough not to bother caching to disk,
 unlike the embedding step). `bm25_search(query, bm25_model, article_ids, k=10)`
 returns `{"article_id": ..., "score": ..., "rank": ...}` dicts.
 
@@ -228,4 +230,9 @@ src/
   bm25_index.py           # lexical/keyword search over corpus/ (no embeddings)
   hybrid_search.py        # fuses search.py + bm25_index.py results via Reciprocal Rank Fusion
   classifier.py           # LLM call: classifies a query's intent (navigational/factual/exploratory)
+evals/                    # measuring search quality — see evals/README.md for theory + how to run
+  README.md               # recall@k, precision@k, MRR, nDCG explained; run instructions; baseline results
+  queries.json            # hand-labeled ground truth (31 queries, graded relevance)
+  metrics.py              # the scoring functions (self-test: python evals/metrics.py)
+  run_evals.py            # runs every system over every query and prints comparison tables
 ```

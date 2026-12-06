@@ -1,0 +1,37 @@
+[
+  {"query": "Jerome Powell", "intent": "navigational", "tags": [], "relevance": {"jerome_powell": 2, "federal_reserve": 1}},
+  {"query": "Federal Open Market Committee", "intent": "navigational", "tags": [], "relevance": {"federal_open_market_committee": 2, "federal_funds_rate": 1}},
+  {"query": "OpenAI ChatGPT", "intent": "navigational", "tags": [], "relevance": {"openai": 2, "chatgpt": 2}},
+  {"query": "The Washington Post", "intent": "navigational", "tags": [], "relevance": {"the_washington_post": 2, "newspaper": 1}},
+  {"query": "Volodymyr Zelenskyy", "intent": "navigational", "tags": [], "relevance": {"volodymyr_zelenskyy": 2, "russian_invasion_of_ukraine": 1}},
+  {"query": "Roe v. Wade", "intent": "navigational", "tags": [], "relevance": {"roe_v_wade": 2, "supreme_court_of_the_united_states": 1}},
+  {"query": "Dow Jones Industrial Average", "intent": "navigational", "tags": [], "relevance": {"dow_jones_industrial_average": 2, "stock_market": 1}},
+  {"query": "Wordle", "intent": "navigational", "tags": [], "relevance": {"wordle": 2, "the_new_york_times": 1}},
+
+  {"query": "what is quantitative easing", "intent": "factual", "tags": [], "relevance": {"quantitative_easing": 2, "monetary_policy": 1, "federal_reserve": 1}},
+  {"query": "how does the federal funds rate work", "intent": "factual", "tags": [], "relevance": {"federal_funds_rate": 2, "interest_rate": 1, "federal_open_market_committee": 1, "monetary_policy": 1}},
+  {"query": "what causes inflation", "intent": "factual", "tags": [], "relevance": {"inflation": 2, "consumer_price_index": 1, "monetary_policy": 1, "stagflation": 1}},
+  {"query": "what is the attention mechanism in a transformer", "intent": "factual", "tags": [], "relevance": {"transformer_deep_learning_architecture": 2, "large_language_model": 1, "deep_learning": 1, "natural_language_processing": 1}},
+  {"query": "how does CRISPR edit genes", "intent": "factual", "tags": [], "relevance": {"crispr": 2}},
+  {"query": "what temperature target does the Paris Agreement set", "intent": "factual", "tags": [], "relevance": {"paris_agreement": 2, "global_warming": 1, "climate_change": 1, "greenhouse_gas": 1}},
+  {"query": "how do vaccines work", "intent": "factual", "tags": [], "relevance": {"vaccine": 2, "covid_19_pandemic": 1}},
+  {"query": "what is stagflation", "intent": "factual", "tags": [], "relevance": {"stagflation": 2, "inflation": 1, "unemployment": 1, "recession": 1}},
+  {"query": "how do search engines rank web pages", "intent": "factual", "tags": [], "relevance": {"search_engine": 2, "google_search": 2, "information_retrieval": 1}},
+  {"query": "which amendment protects freedom of speech", "intent": "factual", "tags": [], "relevance": {"first_amendment_to_the_united_states_constitution": 2, "constitution_of_the_united_states": 1}},
+
+  {"query": "why did the housing market collapse in 2008", "intent": "factual", "tags": ["semantic"], "relevance": {"subprime_mortgage_crisis": 2, "great_recession": 2}},
+  {"query": "chatbots that write human-like text", "intent": "factual", "tags": ["semantic"], "relevance": {"chatgpt": 2, "generative_artificial_intelligence": 2, "large_language_model": 1}},
+  {"query": "cars powered by batteries instead of gasoline", "intent": "factual", "tags": ["semantic"], "relevance": {"electric_vehicle": 2}},
+  {"query": "digital money not controlled by banks", "intent": "factual", "tags": ["semantic"], "relevance": {"bitcoin": 2, "cryptocurrency": 2}},
+  {"query": "space telescope that observes distant galaxies in infrared", "intent": "factual", "tags": ["semantic"], "relevance": {"james_webb_space_telescope": 2, "nasa": 1}},
+
+  {"query": "CPI", "intent": "factual", "tags": ["lexical"], "relevance": {"consumer_price_index": 2, "inflation": 1}},
+  {"query": "FOMC", "intent": "factual", "tags": ["lexical"], "relevance": {"federal_open_market_committee": 2, "federal_reserve": 1}},
+  {"query": "GDP", "intent": "factual", "tags": ["lexical"], "relevance": {"gross_domestic_product": 2, "economy_of_the_united_states": 1}},
+
+  {"query": "something interesting about the economy", "intent": "exploratory", "tags": [], "relevance": {"economy_of_the_united_states": 2, "recession": 1, "inflation": 1, "gross_domestic_product": 1, "unemployment": 1}},
+  {"query": "how is technology changing the news industry", "intent": "exploratory", "tags": [], "relevance": {"journalism": 2, "newspaper": 2, "social_media": 1, "misinformation": 1, "the_new_york_times": 1}},
+  {"query": "the war in Europe", "intent": "exploratory", "tags": [], "relevance": {"russian_invasion_of_ukraine": 2, "nato": 1, "vladimir_putin": 1, "volodymyr_zelenskyy": 1}},
+  {"query": "clean power alternatives to fossil fuels", "intent": "exploratory", "tags": [], "relevance": {"renewable_energy": 2, "solar_power": 2, "nuclear_power": 1, "electric_vehicle": 1}},
+  {"query": "big global sporting events", "intent": "exploratory", "tags": [], "relevance": {"olympic_games": 2, "fifa_world_cup": 2, "national_basketball_association": 1}}
+]

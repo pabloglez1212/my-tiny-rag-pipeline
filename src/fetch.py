@@ -47,6 +47,76 @@ ARTICLE_TITLES = [
     "Supreme Court of the United States",
     # Ukraine war
     "Russian invasion of Ukraine",
+    # ------------------------------------------------------------------
+    # Corpus expansion (25 -> 75 articles), added for clustering + evals.
+    #
+    # WHY more articles: with only 25 articles, a clustering algorithm
+    # would mostly rediscover the article boundaries (each article = one
+    # cluster), which teaches you nothing. With ~75 articles spread over
+    # ~8 themes, clusters have to be *discovered* from meaning. Themes are
+    # deliberately OVERLAPPING (e.g. "Nvidia" sits between AI and markets,
+    # "Misinformation" between media and AI) because real corpora have fuzzy
+    # topic borders — that fuzziness is what makes clustering, fusion and
+    # eval results interesting rather than trivially perfect.
+    # ------------------------------------------------------------------
+    # Finance / economic history
+    "Great Depression",
+    "Great Recession",
+    "Subprime mortgage crisis",
+    "Stagflation",
+    "Federal funds rate",
+    "Bitcoin",
+    "Cryptocurrency",
+    # AI / tech / information retrieval (the topic you're studying!)
+    "Deep learning",
+    "Neural network (machine learning)",
+    "Natural language processing",
+    "Transformer (deep learning architecture)",
+    "Generative artificial intelligence",
+    "Information retrieval",
+    "Search engine",
+    "Nvidia",
+    "Google Search",
+    # Climate / energy
+    "Renewable energy",
+    "Solar power",
+    "Nuclear power",
+    "Paris Agreement",
+    "Greenhouse gas",
+    "Electric vehicle",
+    # US politics / law
+    "United States Congress",
+    "Donald Trump",
+    "Joe Biden",
+    "Roe v. Wade",
+    "First Amendment to the United States Constitution",
+    "Constitution of the United States",
+    # Geopolitics
+    "NATO",
+    "European Union",
+    "Vladimir Putin",
+    "Volodymyr Zelenskyy",
+    "Israel–Hamas war",
+    "China",
+    # Health / science
+    "COVID-19 pandemic",
+    "Vaccine",
+    "CRISPR",
+    "NASA",
+    "James Webb Space Telescope",
+    "Mental health",
+    # Media / culture
+    "Journalism",
+    "Newspaper",
+    "Social media",
+    "Misinformation",
+    "The Washington Post",
+    "Netflix",
+    "Wordle",
+    # Sports
+    "FIFA World Cup",
+    "Olympic Games",
+    "National Basketball Association",
 ]
 
 # corpus/ lives at the project root, one level up from src/. __file__ is this
