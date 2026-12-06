@@ -33,5 +33,34 @@
   {"query": "how is technology changing the news industry", "intent": "exploratory", "tags": [], "relevance": {"journalism": 2, "newspaper": 2, "social_media": 1, "misinformation": 1, "the_new_york_times": 1}},
   {"query": "the war in Europe", "intent": "exploratory", "tags": [], "relevance": {"russian_invasion_of_ukraine": 2, "nato": 1, "vladimir_putin": 1, "volodymyr_zelenskyy": 1}},
   {"query": "clean power alternatives to fossil fuels", "intent": "exploratory", "tags": [], "relevance": {"renewable_energy": 2, "solar_power": 2, "nuclear_power": 1, "electric_vehicle": 1}},
-  {"query": "big global sporting events", "intent": "exploratory", "tags": [], "relevance": {"olympic_games": 2, "fifa_world_cup": 2, "national_basketball_association": 1}}
+  {"query": "big global sporting events", "intent": "exploratory", "tags": [], "relevance": {"olympic_games": 2, "fifa_world_cup": 2, "national_basketball_association": 1}},
+
+  {"query": "rising prices of everyday goods", "intent": "factual", "tags": ["hard", "vocab_mismatch"], "relevance": {"inflation": 2, "consumer_price_index": 1}},
+  {"query": "people without work", "intent": "factual", "tags": ["hard", "vocab_mismatch"], "relevance": {"unemployment": 2}},
+  {"query": "the bloc of 27 European countries", "intent": "factual", "tags": ["hard", "vocab_mismatch"], "relevance": {"european_union": 2}},
+  {"query": "technology for editing DNA", "intent": "factual", "tags": ["hard", "vocab_mismatch"], "relevance": {"crispr": 2}},
+  {"query": "Russia's president", "intent": "factual", "tags": ["hard", "vocab_mismatch"], "relevance": {"vladimir_putin": 2}},
+  {"query": "the head of the US central bank", "intent": "factual", "tags": ["hard", "vocab_mismatch"], "relevance": {"jerome_powell": 2, "federal_reserve": 1}},
+
+  {"query": "how did the Federal Reserve respond to the 2008 financial crisis", "intent": "factual", "tags": ["hard", "multi_topic"], "relevance": {"great_recession": 2, "subprime_mortgage_crisis": 2, "federal_reserve": 2, "quantitative_easing": 1, "monetary_policy": 1}},
+  {"query": "COVID-19 impact on jobs and the economy", "intent": "factual", "tags": ["hard", "multi_topic"], "relevance": {"covid_19_pandemic": 2, "unemployment": 1, "recession": 1, "economy_of_the_united_states": 1, "gross_domestic_product": 1}},
+  {"query": "role of social media in spreading false information", "intent": "factual", "tags": ["hard", "multi_topic"], "relevance": {"misinformation": 2, "social_media": 2}},
+  {"query": "how central banks fight inflation by raising interest rates", "intent": "factual", "tags": ["hard", "multi_topic"], "relevance": {"monetary_policy": 2, "interest_rate": 2, "inflation": 1, "federal_reserve": 1, "federal_funds_rate": 1}},
+  {"query": "difference between a recession and a depression", "intent": "factual", "tags": ["hard", "multi_topic"], "relevance": {"recession": 2, "great_depression": 2}},
+  {"query": "I keep hearing people worry that artificial intelligence could be dangerous", "intent": "exploratory", "tags": ["hard", "multi_topic"], "relevance": {"artificial_intelligence": 2, "generative_artificial_intelligence": 1, "large_language_model": 1}},
+
+  {"query": "who founded Netflix", "intent": "factual", "tags": ["hard", "needle"], "relevance": {"netflix": 2}},
+  {"query": "who created the game Wordle", "intent": "factual", "tags": ["hard", "needle"], "relevance": {"wordle": 2, "the_new_york_times": 1}},
+  {"query": "how many justices sit on the Supreme Court", "intent": "factual", "tags": ["hard", "needle"], "relevance": {"supreme_court_of_the_united_states": 2}},
+  {"query": "Operation Warp Speed", "intent": "factual", "tags": ["hard", "needle"], "relevance": {"vaccine": 2, "covid_19_pandemic": 1}},
+  {"query": "Cas9 enzyme", "intent": "factual", "tags": ["hard", "needle"], "relevance": {"crispr": 2}},
+  {"query": "Citizens United decision", "intent": "factual", "tags": ["hard", "needle"], "relevance": {"supreme_court_of_the_united_states": 2, "first_amendment_to_the_united_states_constitution": 2}},
+  {"query": "Dobbs decision overturning abortion rights", "intent": "factual", "tags": ["hard", "needle"], "relevance": {"roe_v_wade": 2, "supreme_court_of_the_united_states": 1}},
+
+  {"query": "BM25 ranking function", "intent": "factual", "tags": ["hard", "rare_term"], "relevance": {"information_retrieval": 2, "search_engine": 1}},
+  {"query": "PageRank", "intent": "factual", "tags": ["hard", "rare_term"], "relevance": {"google_search": 2, "search_engine": 1, "information_retrieval": 1}},
+  {"query": "H100 GPUs", "intent": "factual", "tags": ["hard", "rare_term"], "relevance": {"nvidia": 2, "generative_artificial_intelligence": 1}},
+  {"query": "RLHF", "intent": "factual", "tags": ["hard", "rare_term"], "relevance": {"chatgpt": 2, "large_language_model": 2, "artificial_intelligence": 1}},
+  {"query": "Bretton Woods", "intent": "factual", "tags": ["hard", "rare_term"], "relevance": {"monetary_policy": 2, "inflation": 1, "gross_domestic_product": 1, "stagflation": 1}},
+  {"query": "Volcker", "intent": "factual", "tags": ["hard", "rare_term"], "relevance": {"federal_reserve": 2, "monetary_policy": 1, "stagflation": 1, "jerome_powell": 1}}
 ]

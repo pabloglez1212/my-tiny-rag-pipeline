@@ -52,7 +52,7 @@ Always run from the project root.
 
 - **`relevance`** maps `article_id → grade`: **2** = the best answer, **1** = useful/related, absent = **0** = not relevant. Graded (not just yes/no) so nDCG can tell "best answer first" from "okay answer first".
 - **`intent`** matches the classifier's categories (`navigational` / `factual` / `exploratory`), so later we can ask "does this method help *exploratory* queries?" and feed the router.
-- **`tags`**: `semantic` = paraphrase queries with little word overlap with the answer ("digital money not controlled by banks" → Bitcoin); `lexical` = acronyms/jargon ("FOMC").
+- **`tags`**: `semantic` = paraphrase queries with little word overlap with the answer ("digital money not controlled by banks" → Bitcoin); `lexical` = acronyms/jargon ("FOMC"); `hard` marks the 25 harder queries, each also carrying one failure-mode tag: `vocab_mismatch`, `multi_topic`, `needle`, `rare_term` (see the results section).
 - Labels are at the **article** level, not chunk level. BM25 here only knows whole articles, so article-level is the only unit all systems can be compared on. Vector results get collapsed to each article's best chunk (see `system_vector` in `run_evals.py`). The cost: we can't tell whether the *right passage* was found, only the right article — chunk-level labels are future work.
 - `run_evals.py` validates the file on load (every relevant id must exist in `corpus/`), so a typo fails loudly instead of silently deflating a score.
 
@@ -108,22 +108,36 @@ It's the default headline metric in search ranking because it rewards *both* "be
 ### Macro-averaging
 Every metric is computed per query, then averaged with **each query weighted equally**. So a rare/hard query matters as much as a common one. Real systems often *also* weight by query traffic ("head" queries matter more) — a refinement for later.
 
-## Baseline results (31 queries, `semantic` strategy, k=5, 75 articles)
+## Baseline results (56 queries, `semantic` strategy, k=5, 75 articles)
 
 | system | hit@5 | P@5 | R@5 | nDCG@5 | MRR |
 |---|---|---|---|---|---|
-| bm25 | 0.968 | 0.394 | 0.809 | 0.843 | 0.952 |
-| vector | 1.000 | 0.439 | 0.849 | 0.854 | 0.914 |
-| hybrid_rrf | 1.000 | 0.426 | 0.845 | 0.862 | 0.952 |
+| bm25 | 0.982 | 0.382 | 0.827 | 0.839 | 0.924 |
+| vector | 0.982 | 0.400 | 0.838 | 0.846 | 0.926 |
+| hybrid_rrf | 1.000 | 0.411 | 0.863 | 0.869 | 0.951 |
 
-Exploratory queries are where systems separate most (nDCG@5: bm25 0.57, vector 0.68, hybrid 0.63) — vague queries have little word overlap for BM25 to latch onto, exactly as `hybrid_search.py`'s docstrings predicted.
+The OVERALL row hides the interesting part. The suite has a 31-query "base" set plus 25 queries tagged `hard`, each designed to trigger a specific failure mode (nDCG@5 per tag; run with `--breakdown`):
+
+| tag (queries) | what it stresses | bm25 | vector | hybrid_rrf |
+|---|---|---|---|---|
+| `vocab_mismatch` (6) | query shares no words with the answer: "people without work" → *Unemployment* | 0.79 | **0.99** | 0.98 |
+| `rare_term` (6) | exact jargon/names: "PageRank", "RLHF", "Volcker" | **0.94** | 0.67 | 0.80 |
+| `needle` (7) | a specific fact buried in a long article: "who founded Netflix" | **0.95** | 0.85 | 0.90 |
+| `multi_topic` (6) | needs several articles at once: "how did the Fed respond to the 2008 crisis" | 0.63 | **0.84** | 0.83 |
+| `exploratory` intent (6) | vague browsing queries | 0.52 | **0.73** | 0.65 |
+
+What this tells you (and is the whole motivation for fusion):
+
+- **BM25 and vector search fail on *different* queries.** BM25 can't bridge a vocabulary gap; embeddings blur rare tokens (an embedding of "RLHF" is just a smear of "AI-ish" meaning, while BM25 matches the literal string and rewards its rarity via IDF).
+- **Plain RRF doesn't fully recover the better system's score on its weak subsets.** On `rare_term`, hybrid (0.80) is between its two inputs, below BM25 (0.94); on `needle` it's also below BM25. RRF treats both lists as equally trustworthy for every query. A fusion method that *knows* which list to trust (weights, score-aware fusion, intent-aware routing) has real headroom to win here — that's what the `fusion/` work will be measured on.
 
 ### How to read these honestly (important!)
 
-- **The suite is too easy.** Even BM25 gets hit@5 = 0.97, and the `lexical` queries ("CPI", "FOMC") don't separate the systems at all — bge embeddings handle them fine. When every system scores near the ceiling, the eval can't tell you which is better. Next improvement: harder queries (ambiguous terms, multi-topic questions, queries where the answer lives in one *paragraph* of a big article).
-- **31 queries is a small sample.** A 0.843 vs 0.854 nDCG difference is *noise*, not a win — one query flipping moves the mean by ~0.03. Don't conclude anything from gaps this small; look at `--verbose` for *which* queries changed. Real evals use hundreds+ of queries and significance tests (paired bootstrap / t-test).
-- **Labels are mine, by hand.** Treat them as a reasonable first draft.
-- **Article-level, not passage-level** (see above).
+- **Small sample.** With 56 queries (and only 6-7 per tag), one query flipping moves a tag's mean by ~0.15. Read the *pattern* across tags rather than any single gap — e.g. 0.869 vs 0.846 overall is not a result, but "BM25 beats vector on rare terms and loses on vocabulary mismatch" is a pattern that shows up in the theory, in the per-tag numbers, and in `--verbose` output. Real evals use hundreds+ of queries and significance tests (paired bootstrap / t-test).
+- **The `lexical` and `semantic` tags from the base set are still easy** — all systems are near the ceiling there. They're kept as sanity checks.
+- **Labels are mine, by hand.** Treat them as a reasonable first draft; the "needle" and "rare_term" facts were verified to exist in the corpus with `grep` before labeling.
+- **Article-level, not passage-level** (see above). This is why `needle` queries are only a *proxy* for "found the right passage".
+- **Don't tune on the test set.** If you tweak a fusion parameter until these 56 numbers go up, you've fitted the eval, not improved the search. Later, hold some queries out (a "dev" vs "test" split).
 
 ## Further study
 

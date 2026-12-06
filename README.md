@@ -232,7 +232,7 @@ src/
   classifier.py           # LLM call: classifies a query's intent (navigational/factual/exploratory)
 evals/                    # measuring search quality — see evals/README.md for theory + how to run
   README.md               # recall@k, precision@k, MRR, nDCG explained; run instructions; baseline results
-  queries.json            # hand-labeled ground truth (31 queries, graded relevance)
+  queries.json            # hand-labeled ground truth (56 queries incl. 25 "hard" ones, graded relevance)
   metrics.py              # the scoring functions (self-test: python evals/metrics.py)
   run_evals.py            # runs every system over every query and prints comparison tables
 ```
