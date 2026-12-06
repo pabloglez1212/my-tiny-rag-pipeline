@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from bm25_index import bm25_search, build_bm25  # noqa: E402  (noqa = "linter: yes, I know imports aren't at the top")
 from chunker import ChunkStrategy  # noqa: E402
+from fusion.fusion_algorithms import FUSION_ALGORITHMS  # noqa: E402
 from hybrid_search import hybrid_search  # noqa: E402
 from search import search  # noqa: E402
 
@@ -96,18 +97,44 @@ def system_vector(query: str, strategy: str, depth: int) -> list:
     return article_ids[:depth]
 
 
-def system_hybrid_rrf(query: str, strategy: str, depth: int) -> list:
-    """BM25 + vector fused with Reciprocal Rank Fusion (hybrid_search.py)."""
-    results = hybrid_search(query, strategy=strategy, k_retrieve=20, k_final=depth)
-    return [r["id"] for r in results]
+def make_hybrid_system(fusion_name: str, fusion_params: dict | None = None):
+    """
+    Build a system function for ONE fusion algorithm: BM25 + vector fused by
+    `fusion_name` via hybrid_search(..., fusion=fusion_name).
+
+    This is a "closure factory": it returns an inner function that remembers
+    `fusion_name` (like a C# lambda capturing a local variable). That lets us
+    stamp out one system per algorithm in a loop, below, instead of
+    copy-pasting a near-identical function for each.
+    """
+
+    def system(query: str, strategy: str, depth: int) -> list:
+        results = hybrid_search(
+            query, strategy=strategy, k_retrieve=20, k_final=depth, fusion=fusion_name, fusion_params=fusion_params
+        )
+        return [r["id"] for r in results]
+
+    return system
 
 
 # name used on the command line -> function. Order here = row order in the output.
+# Every algorithm in src/fusion/fusion_algorithms.py's registry becomes a system
+# named "hybrid_<algorithm name>", so adding an algorithm there automatically
+# makes it evaluable here — no edit to this file.
 SYSTEMS = {
     "bm25": system_bm25,
     "vector": system_vector,
-    "hybrid_rrf": system_hybrid_rrf,
 }
+for _fusion_name in FUSION_ALGORITHMS:
+    SYSTEMS[f"hybrid_{_fusion_name}"] = make_hybrid_system(_fusion_name)
+
+# weighted_rrf's default weights are (1, 1), which IS plain RRF — so its row
+# above is identical to hybrid_rrf by construction, not a finding. These two
+# variants give it unequal weights so the idea is actually tested. Weights are
+# (bm25, vector). They are fixed hypotheses chosen BEFORE looking at results
+# (lean lexical / lean semantic), not values tuned on the eval set.
+SYSTEMS["hybrid_weighted_rrf_bm25x2"] = make_hybrid_system("weighted_rrf", {"weights": (2.0, 1.0)})
+SYSTEMS["hybrid_weighted_rrf_vecx2"] = make_hybrid_system("weighted_rrf", {"weights": (1.0, 2.0)})
 
 
 # ---------------------------------------------------------------------------
@@ -193,6 +220,33 @@ def main() -> None:
 
     queries = load_queries(Path(args.queries))
     depth = max(args.k, MIN_DEPTH)
+
+    # Probe each system once with the first query. Fusion algorithms you
+    # haven't implemented yet raise NotImplementedError; we drop those with
+    # a notice instead of crashing, so the table fills in as you finish them.
+    #
+    # Intent-aware fusion also needs a WORKING LLM classifier. If credentials
+    # are missing, classify_query() silently returns a fallback and that
+    # system would just reproduce plain RRF — a plausible-looking but
+    # meaningless row in the table — so we skip it and say why.
+    runnable = []
+    classifier_ok = None  # checked lazily, at most once
+    for name in system_names:
+        algorithm_name = name.removeprefix("hybrid_")  # str.removeprefix: Python 3.9+
+        if algorithm_name in FUSION_ALGORITHMS and FUSION_ALGORITHMS[algorithm_name].needs_intent:
+            if classifier_ok is None:
+                from classifier import classify_query
+
+                classifier_ok = classify_query("what is inflation")["confidence"] > 0.0
+            if not classifier_ok:
+                print(f"(skipping {name}: needs the LLM classifier, which returned its fallback — set up Anthropic credentials, see src/classifier.py)")
+                continue
+        try:
+            SYSTEMS[name](queries[0]["query"], args.strategy, depth)
+            runnable.append(name)
+        except NotImplementedError:
+            print(f"(skipping {name}: not implemented — see src/fusion/fusion_algorithms.py)")
+    system_names = runnable
 
     # scores[system][query_index] = {metric: value}
     scores = {name: [] for name in system_names}

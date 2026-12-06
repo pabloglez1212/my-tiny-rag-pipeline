@@ -12,7 +12,7 @@ slower stages just to experiment with a later one.
 ## Setup
 
 ```
-python3 -m venv .venv          # if .venv doesn't already exist
+python3.11 -m venv .venv       # if .venv doesn't already exist (3.11 recommended: 3.9 is end-of-life, and numpy 2.0.2 supports up to 3.12)
 .venv/bin/pip install -r requirements.txt
 ```
 
@@ -230,6 +230,10 @@ src/
   bm25_index.py           # lexical/keyword search over corpus/ (no embeddings)
   hybrid_search.py        # fuses search.py + bm25_index.py results via Reciprocal Rank Fusion
   classifier.py           # LLM call: classifies a query's intent (navigational/factual/exploratory)
+  fusion/                 # fusion algorithms behind a common interface — see src/fusion/README.md
+    README.md             # theory, comparison table, per-algorithm descriptions
+    fusion_algorithms.py  # FusionAlgorithm classes + name registry (select with --fusion / fusion=)
+    selftest.py           # hand-computed checks of every algorithm
 evals/                    # measuring search quality — see evals/README.md for theory + how to run
   README.md               # recall@k, precision@k, MRR, nDCG explained; run instructions; baseline results
   queries.json            # hand-labeled ground truth (56 queries incl. 25 "hard" ones, graded relevance)

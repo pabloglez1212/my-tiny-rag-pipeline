@@ -37,7 +37,7 @@ Always run from the project root.
 | Flag | Default | Meaning |
 |---|---|---|
 | `--k` | `5` | Cutoff for hit/P/R/nDCG: "only judge the top k results". 5 mimics "what's visible on a results page"; for RAG, use however many chunks you actually pass to the LLM |
-| `--systems` | all | Which retrieval systems to compare (`bm25`, `vector`, `hybrid_rrf`; fusion variants get added here later) |
+| `--systems` | all | Which retrieval systems to compare: `bm25`, `vector`, and one `hybrid_<name>` per fusion algorithm in `src/fusion/` (`hybrid_rrf`, `hybrid_weighted_rrf`, `hybrid_minmax`, ...). Unimplemented algorithms are skipped with a notice |
 | `--strategy` | `semantic` | Which chunking strategy's vector index to use (`fixed`, `fixed_overlap`, `semantic`). Affects `vector` and `hybrid_rrf`, not `bm25` |
 | `--queries` | `evals/queries.json` | Use a different labeled query file |
 | `--breakdown` | off | Extra tables by query intent and tag |
@@ -129,7 +129,7 @@ The OVERALL row hides the interesting part. The suite has a 31-query "base" set 
 What this tells you (and is the whole motivation for fusion):
 
 - **BM25 and vector search fail on *different* queries.** BM25 can't bridge a vocabulary gap; embeddings blur rare tokens (an embedding of "RLHF" is just a smear of "AI-ish" meaning, while BM25 matches the literal string and rewards its rarity via IDF).
-- **Plain RRF doesn't fully recover the better system's score on its weak subsets.** On `rare_term`, hybrid (0.80) is between its two inputs, below BM25 (0.94); on `needle` it's also below BM25. RRF treats both lists as equally trustworthy for every query. A fusion method that *knows* which list to trust (weights, score-aware fusion, intent-aware routing) has real headroom to win here — that's what the `fusion/` work will be measured on.
+- **Plain RRF doesn't fully recover the better system's score on its weak subsets.** On `rare_term`, hybrid (0.80) is between its two inputs, below BM25 (0.94); on `needle` it's also below BM25. RRF treats both lists as equally trustworthy for every query. A fusion method that *knows* which list to trust (weights, score-aware fusion, intent-aware routing) has real headroom to win here — that's what the `src/fusion/` work will be measured on.
 
 ### How to read these honestly (important!)
 

@@ -20,11 +20,21 @@ How to run:
         .venv/bin/python src/hybrid_search.py "what is quantitative easing"
 """
 
+import argparse
 import sys
 from functools import lru_cache
 
 from bm25_index import bm25_search, build_bm25
 from chunker import ChunkStrategy
+
+# `fusion` is a sub-FOLDER of src/ (src/fusion/), imported as a package:
+# `from fusion.fusion_algorithms import X` = "folder fusion, file
+# fusion_algorithms.py". It works because src/ is already on Python's module
+# path (it's the directory this script runs from). Since Python 3.3 a folder
+# needs no special marker file to be importable this way (older Pythons
+# required an empty __init__.py) — a bit like namespaces mapping to folders
+# in C#, except Python derives it from the folder layout alone.
+from fusion.fusion_algorithms import FUSION_ALGORITHMS, get_fusion_algorithm
 from search import search
 
 
@@ -224,6 +234,8 @@ def hybrid_search(
     strategy: str = "semantic",
     k_retrieve: int = 20,
     k_final: int = 5,
+    fusion: str = "rrf",
+    fusion_params: dict | None = None,
 ) -> list[dict]:
     """
     Search with both BM25 and vector search, fuse the results with RRF,
@@ -249,14 +261,26 @@ def hybrid_search(
             all. Too shallow a k_retrieve defeats the point of combining
             two methods in the first place.
         k_final: how many fused results to return.
+        fusion: OPTIONAL name of the fusion algorithm — one of the keys of
+            FUSION_ALGORITHMS in src/fusion/fusion_algorithms.py ("rrf",
+            "weighted_rrf", "minmax", "zscore", "combmnz",
+            "intent_weighted"). Defaults to "rrf", so existing callers
+            behave exactly as before. An unknown name raises ValueError
+            listing the valid ones. See src/fusion/README.md for what each does.
+        fusion_params: OPTIONAL constructor arguments for that algorithm,
+            e.g. fusion="weighted_rrf", fusion_params={"weights": (2.0, 1.0)}
+            ("BM25 counts double"). None means the algorithm's defaults.
+            `dict | None` is Python 3.10+ syntax for "a dict or None" — like
+            a nullable `Dictionary<string, object>?` in C#.
 
     Returns:
-        Up to k_final dicts, sorted by rrf_score descending, each shaped
-        {"id": str, "rrf_score": float, "score": ..., "text": ..., ...}
-        — "score"/"text"/"chunk_index" (when present) come from whichever
-        one of the two searches first mentioned that id; see
-        reciprocal_rank_fusion()'s docstring for why raw "score" isn't
-        used in the fusion math itself.
+        Up to k_final dicts, sorted by "fused_score" descending, each
+        shaped {"id": str, "fused_score": float, "text": ..., ...}
+        ("text"/"chunk_index" come from whichever one of the two searches
+        first mentioned that id). "fused_score" is the same key for every
+        algorithm; scores from different algorithms are on different
+        scales, so compare ORDER, not values. When fusion="rrf" the old
+        "rrf_score" key is also present for backward compatibility.
 
     When hybrid tends to beat either method alone:
         - Queries with BOTH a literal/jargon component (exact abbreviations,
@@ -288,11 +312,43 @@ def hybrid_search(
     bm25_results = _normalize_bm25_results(bm25_raw)
     vector_results = _normalize_vector_results(vector_raw)
 
-    fused = reciprocal_rank_fusion([bm25_results, vector_results], k=60)
+    # Build the chosen algorithm from its name (raises a clear ValueError on a typo).
+    algorithm = get_fusion_algorithm(fusion, **(fusion_params or {}))
+
+    # Only the intent-aware algorithm needs the query classified — and
+    # classification is an LLM call (latency + cost), so we pay for it only
+    # when asked. The import is lazy (inside the branch) because
+    # classifier.py creates an Anthropic client at import time; importing it
+    # unconditionally would make EVERY hybrid search depend on API setup.
+    intent = None
+    if algorithm.needs_intent:
+        try:
+            from classifier import classify_query
+
+            classification = classify_query(query)
+            if classification["confidence"] == 0.0:
+                # classify_query() never raises: on ANY failure (no API
+                # credentials, network error, bad JSON) it returns a fallback
+                # whose confidence is exactly 0.0 — that's its documented
+                # "this wasn't a real classification" signal. Without this
+                # check the failure would be invisible: intent_weighted would
+                # quietly behave like plain RRF.
+                print("warning: intent classifier unavailable (fallback result); fusing without intent", file=sys.stderr)
+            else:
+                intent = classification["intent"]
+        except Exception as error:
+            # Same philosophy as classify_query's own fallback: a broken
+            # classifier degrades to the neutral default (intent=None ->
+            # algorithms treat that as "factual"), it never kills the search.
+            print(f"warning: intent classification failed ({error}); fusing without intent", file=sys.stderr)
+
+    # Order matters: [BM25, vector] is the contract weighted algorithms rely
+    # on (results_list[0] = lexical, [1] = semantic). See fusion_algorithms.py.
+    fused = algorithm.fuse([bm25_results, vector_results], intent=intent)
     return fused[:k_final]
 
 
-def _print_comparison(query: str, strategy: str = "semantic") -> None:
+def _print_comparison(query: str, strategy: str = "semantic", fusion: str = "rrf") -> None:
     """Print BM25-alone, vector-alone, and hybrid-fused top-3 results side by side for one query."""
     strategy_enum = ChunkStrategy(strategy)
     bm25_model, article_ids = _get_bm25_index()
@@ -315,18 +371,37 @@ def _print_comparison(query: str, strategy: str = "semantic") -> None:
     for i, r in enumerate(vector_raw[:3], start=1):
         print(f"    {i}. [{r['score']:.3f}] {r['article_id']} (chunk {r['chunk_index']})")
 
-    fused = hybrid_search(query, strategy=strategy, k_retrieve=20, k_final=5)
-    print("  Hybrid top 3 (after RRF fusion):")
+    fused = hybrid_search(query, strategy=strategy, k_retrieve=20, k_final=5, fusion=fusion)
+    print(f"  Hybrid top 3 (after {fusion} fusion):")
     for i, r in enumerate(fused[:3], start=1):
-        print(f"    {i}. [rrf={r['rrf_score']:.4f}] {r['id']}")
+        print(f"    {i}. [fused={r['fused_score']:.4f}] {r['id']}")
 
     print()
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        # `python src/hybrid_search.py "some query"` -> run just that one query.
-        _print_comparison(sys.argv[1])
+    # argparse (Python's built-in CLI parser, like System.CommandLine) gives
+    # us an optional positional `query`, an optional --fusion flag, and a
+    # free --help. nargs="?" means "zero or one value" — omitted -> None.
+    parser = argparse.ArgumentParser(description="Compare BM25, vector and fused (hybrid) search.")
+    parser.add_argument("query", nargs="?", help="a single query to run (omit to run the built-in test queries)")
+    parser.add_argument(
+        "--fusion",
+        default="rrf",
+        choices=sorted(FUSION_ALGORITHMS),  # argparse rejects typos and lists valid names for us
+        help="fusion algorithm to use (default: rrf); see src/fusion/README.md",
+    )
+    args = parser.parse_args()
+
+    if args.query:
+        # `python src/hybrid_search.py "some query" --fusion zscore` -> just that one query.
+        try:
+            _print_comparison(args.query, fusion=args.fusion)
+        except NotImplementedError as error:
+            # Algorithms you haven't written yet raise NotImplementedError
+            # (the Python twin of C#'s NotImplementedException). Show the
+            # message instead of a stack trace.
+            sys.exit(f"fusion '{args.fusion}' isn't implemented yet: {error}")
     else:
         # No argument given -> 4 built-in queries, each chosen to stress a
         # different comparison between lexical (BM25) and semantic
@@ -372,4 +447,4 @@ if __name__ == "__main__":
         ]
         for label, query in test_queries:
             print(f"[{label}]")
-            _print_comparison(query)
+            _print_comparison(query, fusion=args.fusion)
