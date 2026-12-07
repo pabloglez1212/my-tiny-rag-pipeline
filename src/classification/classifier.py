@@ -17,11 +17,11 @@ How to run:
     From the project root, with no arguments, classifies 9 built-in test
     queries (3 navigational, 3 factual, 3 exploratory):
 
-        .venv/bin/python src/classifier.py
+        .venv/bin/python src/classification/classifier.py
 
     With a query string argument, classifies just that one query instead:
 
-        .venv/bin/python src/classifier.py "what is quantitative easing"
+        .venv/bin/python src/classification/classifier.py "what is quantitative easing"
 
 Authentication:
     This code NEVER hardcodes an API key — API keys are secrets, and a key
@@ -206,7 +206,7 @@ def pretty_print_classification(query: str, result: dict) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        # `python src/classifier.py "some query"` -> classify just that one query.
+        # `python src/classification/classifier.py "some query"` -> classify just that one query.
         query = sys.argv[1]
         pretty_print_classification(query, classify_query(query))
     else:

@@ -1,21 +1,21 @@
 """
 Builds and queries a BM25 lexical (keyword-based) index over the same
-corpus/ used by the vector-search pipeline (index.py + search.py) — a
+corpus/ used by the vector-search pipeline (index.py + vector_search.py) — a
 second, independent way to search the same articles, useful for comparing
 against embedding-based semantic search later (e.g. for hybrid/RRF fusion).
 
 How to run:
-    Prerequisite: corpus/*.txt must already exist — run src/fetch.py first
+    Prerequisite: corpus/*.txt must already exist — run src/ingestion/fetch.py first
     if it doesn't.
 
     From the project root, with no arguments, builds the index and runs 5
     built-in test queries, printing the top 3 results for each:
 
-        .venv/bin/python src/bm25_index.py
+        .venv/bin/python src/search/bm25_index.py
 
     With a query string argument, runs just that one query instead:
 
-        .venv/bin/python src/bm25_index.py "Federal Reserve interest rates"
+        .venv/bin/python src/search/bm25_index.py "Federal Reserve interest rates"
 """
 
 import string
@@ -97,7 +97,7 @@ def build_bm25(corpus_dir: str = "corpus/") -> tuple[BM25Okapi, list[str]]:
     """
     txt_files = sorted(Path(corpus_dir).glob("*.txt"))
     if not txt_files:
-        raise FileNotFoundError(f"No .txt files found in {corpus_dir} — run src/fetch.py first")
+        raise FileNotFoundError(f"No .txt files found in {corpus_dir} — run src/ingestion/fetch.py first")
 
     article_ids = []
     tokenized_docs = []
@@ -169,7 +169,7 @@ def bm25_search(query: str, bm25_model: BM25Okapi, article_ids: list[str], k: in
 
     Article-level results here, vs. chunk-level in vector search — why:
         This function returns one score per whole ARTICLE (25 documents in
-        the index), while search.py's vector search returns scores per
+        the index), while vector_search.py's vector search returns scores per
         small CHUNK (thousands of pieces per corpus). That's not an
         oversight — the two techniques have different length tolerances.
         BM25 is literal word-counting: term frequency and document-length
@@ -203,7 +203,7 @@ def bm25_search(query: str, bm25_model: BM25Okapi, article_ids: list[str], k: in
     scores = bm25_model.get_scores(query_tokens)
 
     # argsort sorts ascending by default; [::-1] reverses to descending
-    # (highest score first), [:k] keeps only the top k — see search.py's
+    # (highest score first), [:k] keeps only the top k — see vector_search.py's
     # cosine_similarity()-based search() for the same pattern explained in
     # more LINQ-flavored detail.
     ranked_indices = scores.argsort()[::-1][:k]
@@ -226,7 +226,7 @@ if __name__ == "__main__":
     bm25_model, article_ids = build_bm25()
 
     if len(sys.argv) > 1:
-        # `python src/bm25_index.py "some query"` -> run just that one query.
+        # `python src/search/bm25_index.py "some query"` -> run just that one query.
         _print_results(sys.argv[1], bm25_model, article_ids, k=3)
     else:
         # No argument given -> fall back to 5 built-in test queries.

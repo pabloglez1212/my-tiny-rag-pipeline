@@ -20,7 +20,7 @@ against each other, never against a magic "correct" value.
 
 ## How to run
 
-Prerequisites (once): `.venv/bin/python src/fetch.py` then `.venv/bin/python src/index.py`.
+Prerequisites (once): `.venv/bin/python src/ingestion/fetch.py` then `.venv/bin/python src/indexing/index.py`.
 Always run from the project root.
 
 ```

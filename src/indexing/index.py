@@ -7,13 +7,13 @@ corpus on every run — chunking is cheap, but embedding is the expensive
 step (a model forward pass per chunk), so caching it here matters.
 
 How to run:
-    Prerequisite: corpus/*.txt must already exist — run src/fetch.py first
+    Prerequisite: corpus/*.txt must already exist — run src/ingestion/fetch.py first
     if it doesn't.
 
     From the project root, using the venv's Python (not your system
     Python, since sentence-transformers/numpy are only installed there):
 
-        .venv/bin/python src/index.py
+        .venv/bin/python src/indexing/index.py
 
     This builds all three strategies in one go (fixed, fixed_overlap,
     semantic), writing to data/fixed/, data/fixed_overlap/, data/semantic/.
@@ -21,25 +21,34 @@ How to run:
     safe to re-run any time the corpus or chunker logic changes.
 
     To build (or inspect) just one strategy instead of all three, import
-    build_index directly — this must be run with src/ as the working
-    directory (or with src/ added to your Python path), since index.py
-    imports its sibling modules (chunker, embedder) by plain name rather
-    than as a package:
+    build_index directly. PYTHONPATH=src tells Python to also look for
+    modules in src/ (so `indexing.index`, `chunking.chunker`, ... resolve):
 
-        cd src && ../.venv/bin/python -c "from index import build_index, ChunkStrategy; build_index(ChunkStrategy.SEMANTIC)"
+        PYTHONPATH=src .venv/bin/python -c "from indexing.index import build_index, ChunkStrategy; build_index(ChunkStrategy.SEMANTIC)"
 """
 
 import json
 import time
+import sys
 from pathlib import Path
+
+# This script lives one folder below src/ (e.g. src/search/), so when you run it
+# directly (`python src/search/vector_search.py`) Python puts ONLY this folder
+# on its module search path — it couldn't find sibling packages like
+# `chunking` or `embedding`. Adding src/ (this file's grandparent folder)
+# fixes that. It's the Python equivalent of adding a project reference;
+# the `noqa` markers tell the linter "yes, imports after code are intentional".
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np
 
-from chunker import Chunk, ChunkStrategy, chunk
-from embedder import embed
+from chunking.chunker import Chunk, ChunkStrategy, chunk  # noqa: E402
+from embedding.embedder import embed  # noqa: E402
 
-CORPUS_DIR = Path(__file__).resolve().parent.parent / "corpus"
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+# .parents[i] walks up the folder tree: [0]=indexing/, [1]=src/, [2]=project root.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+CORPUS_DIR = PROJECT_ROOT / "corpus"
+DATA_DIR = PROJECT_ROOT / "data"
 
 
 def build_index(strategy: ChunkStrategy) -> None:
@@ -82,7 +91,7 @@ def build_index(strategy: ChunkStrategy) -> None:
 
     txt_files = sorted(CORPUS_DIR.glob("*.txt"))
     if not txt_files:
-        raise FileNotFoundError(f"No .txt files found in {CORPUS_DIR} — run src/fetch.py first")
+        raise FileNotFoundError(f"No .txt files found in {CORPUS_DIR} — run src/ingestion/fetch.py first")
 
     # Chunk every article first and collect everything into one flat list,
     # rather than embedding article-by-article — see the embedding step

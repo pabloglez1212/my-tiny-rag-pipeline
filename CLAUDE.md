@@ -22,10 +22,21 @@ numpy for brute-force vector search.
   I ask for changes.)
 - When an implementation has a result I could misread (small sample, a
   silent fallback, a tie that's really a default), say so plainly.
-- Each feature area gets its own folder with a README that explains the
-  theory, how to run it, the parameters, and a comparison/results table
-  (see evals/ and src/fusion/). Add a self-test with hand-computed
-  expected values where practical.
+- Every module lives in its own folder under src/ (src/chunking/,
+  src/embedding/, src/search/, src/fusion/, ...) with a README.md that
+  explains the THEORY (why it exists, how it works, trade-offs), how to
+  run it, the parameters, honest caveats, and "further study" pointers —
+  plus a comparison/results table where there is something to compare.
+  New feature areas (clustering, personalization, ...) follow the same
+  layout, and the top-level README's module table links to each README.
+  Add a self-test with hand-computed expected values where practical.
+- Modules import each other as packages (`from search.hybrid_search import
+  ...`); scripts meant to be run directly add src/ to sys.path themselves.
+  If you move or rename a file, re-run evals/run_evals.py and the
+  self-tests to prove nothing changed, and fix every doc/command that
+  mentions the old path.
+- Quote only numbers you actually ran or measured; when explaining WHY a
+  result happened, check the mechanism against real data before writing it.
 - I handle git commits and pushes myself — never commit.
 - Always add comments to every function and non-obvious line explaining
   WHAT it does and WHY — not just what the code says, but the reasoning.

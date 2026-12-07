@@ -5,7 +5,7 @@ comparison table. Think of it as a test suite for SEARCH QUALITY: instead
 of pass/fail, you get numbers you can compare before/after every change.
 
 How to run (from the project root; needs the corpus AND a built index —
-run src/fetch.py and src/index.py first):
+run src/ingestion/fetch.py and src/indexing/index.py first):
 
     .venv/bin/python evals/run_evals.py                       # all systems, k=5
     .venv/bin/python evals/run_evals.py --k 10                # score the top 10
@@ -23,20 +23,21 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-# The modules in src/ import each other by plain name (`from chunker import ...`)
-# rather than as a package, so to import them from evals/ we add src/ to
-# Python's module search path (sys.path — conceptually like adding a probing
-# path for assemblies in .NET). insert(0, ...) puts it first so it wins any
-# name clash. This must happen BEFORE the imports below.
+# The code in src/ is organised as folders (src/search/, src/chunking/, ...)
+# imported like `from search.hybrid_search import ...`. That only resolves if
+# src/ is on Python's module search path (sys.path — conceptually like adding
+# a probing path for assemblies in .NET); evals/ is outside src/, so we add it.
+# insert(0, ...) puts it first so it wins any name clash. This must happen
+# BEFORE the imports below.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bm25_index import bm25_search, build_bm25  # noqa: E402  (noqa = "linter: yes, I know imports aren't at the top")
-from chunker import ChunkStrategy  # noqa: E402
+from chunking.chunker import ChunkStrategy  # noqa: E402  (noqa = "linter: yes, I know imports aren't at the top")
 from fusion.fusion_algorithms import FUSION_ALGORITHMS  # noqa: E402
-from hybrid_search import hybrid_search  # noqa: E402
-from search import search  # noqa: E402
+from search.bm25_index import bm25_search, build_bm25  # noqa: E402
+from search.hybrid_search import hybrid_search  # noqa: E402
+from search.vector_search import search  # noqa: E402
 
 import metrics  # noqa: E402  (our evals/metrics.py)
 
@@ -235,11 +236,11 @@ def main() -> None:
         algorithm_name = name.removeprefix("hybrid_")  # str.removeprefix: Python 3.9+
         if algorithm_name in FUSION_ALGORITHMS and FUSION_ALGORITHMS[algorithm_name].needs_intent:
             if classifier_ok is None:
-                from classifier import classify_query
+                from classification.classifier import classify_query
 
                 classifier_ok = classify_query("what is inflation")["confidence"] > 0.0
             if not classifier_ok:
-                print(f"(skipping {name}: needs the LLM classifier, which returned its fallback — set up Anthropic credentials, see src/classifier.py)")
+                print(f"(skipping {name}: needs the LLM classifier, which returned its fallback — set up Anthropic credentials, see src/classification/classifier.py)")
                 continue
         try:
             SYSTEMS[name](queries[0]["query"], args.strategy, depth)

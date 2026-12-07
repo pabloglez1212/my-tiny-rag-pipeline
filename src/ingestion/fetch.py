@@ -124,7 +124,7 @@ ARTICLE_TITLES = [
 # directory. This is the Python equivalent of building a path off
 # AppDomain.CurrentDomain.BaseDirectory in C# rather than hardcoding a
 # relative path that breaks depending on your current working directory.
-CORPUS_DIR = Path(__file__).resolve().parent.parent / "corpus"
+CORPUS_DIR = Path(__file__).resolve().parents[2] / "corpus"  # parents[2]: fetch.py -> ingestion/ -> src/ -> project root
 
 
 def slugify(title: str) -> str:
@@ -192,7 +192,7 @@ def main() -> None:
 
 
 # This check is Python's idiom for "only run main() when this file is
-# executed directly (e.g. `python src/fetch.py`), not when it's imported
+# executed directly (e.g. `python src/ingestion/fetch.py`), not when it's imported
 # from another module." There's no dedicated entry-point method like C#'s
 # `static void Main` — every top-level statement in a .py file runs on
 # import, so this guard is how Python scripts opt out of that for reusable

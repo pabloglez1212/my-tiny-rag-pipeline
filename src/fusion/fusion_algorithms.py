@@ -7,7 +7,7 @@ a common interface so hybrid_search() can swap them by NAME:
 
 and the CLI:
 
-    .venv/bin/python src/hybrid_search.py "what is stagflation" --fusion zscore
+    .venv/bin/python src/search/hybrid_search.py "what is stagflation" --fusion zscore
 
 Read src/fusion/README.md first for the theory and a comparison table; this
 file is the code side of it.
@@ -139,7 +139,7 @@ class ReciprocalRankFusion(FusionAlgorithm):
         # startup. By the time fuse() runs, both modules are fully loaded,
         # so the late import is safe. (C# has no equivalent problem because
         # assemblies are compiled together; Python executes imports in order.)
-        from hybrid_search import reciprocal_rank_fusion
+        from search.hybrid_search import reciprocal_rank_fusion
 
         fused = reciprocal_rank_fusion(results_list, k=self.k)
         for r in fused:

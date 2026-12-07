@@ -4,30 +4,38 @@ query string.
 
 How to run:
     Prerequisite: an index must already exist under data/<strategy>/ — run
-    src/index.py first if it doesn't.
+    src/indexing/index.py first if it doesn't.
 
     From the project root, with no arguments, runs the 10 built-in test
     queries (see __main__ below) against one strategy and prints the
     top-5 matches for each:
 
-        .venv/bin/python src/search.py
+        .venv/bin/python src/search/vector_search.py
 
     With a query string argument, runs just that one query instead:
 
-        .venv/bin/python src/search.py "what is the federal funds rate"
+        .venv/bin/python src/search/vector_search.py "what is the federal funds rate"
 """
 
 import json
-import sys
 from functools import lru_cache
+import sys
 from pathlib import Path
+
+# This script lives one folder below src/ (e.g. src/search/), so when you run it
+# directly (`python src/search/vector_search.py`) Python puts ONLY this folder
+# on its module search path — it couldn't find sibling packages like
+# `chunking` or `embedding`. Adding src/ (this file's grandparent folder)
+# fixes that. It's the Python equivalent of adding a project reference;
+# the `noqa` markers tell the linter "yes, imports after code are intentional".
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np
 
-from chunker import ChunkStrategy
-from embedder import embed
+from chunking.chunker import ChunkStrategy  # noqa: E402
+from embedding.embedder import embed  # noqa: E402
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"  # parents[2]: vector_search.py -> search/ -> src/ -> project root
 
 
 @lru_cache(maxsize=None)
@@ -83,7 +91,7 @@ def cosine_similarity(query_vec: np.ndarray, matrix: np.ndarray) -> np.ndarray:
 
     The dot-product shortcut:
         The full formula (see cosine_similarity(a, b) in
-        explore_embeddings.py, which computes it the "long way" for two
+        src/embedding/explore_embeddings.py, which computes it the "long way" for two
         individual vectors) is:
 
             cosine_similarity(a, b) = dot(a, b) / (norm(a) * norm(b))
@@ -185,10 +193,10 @@ if __name__ == "__main__":
 
     # sys.argv is Python's equivalent of C#'s `string[] args` in Main — with
     # one difference to know: sys.argv[0] is always the script's own path
-    # (here, "search.py"), so any actual arguments start at sys.argv[1], not
+    # (here, "vector_search.py"), so any actual arguments start at sys.argv[1], not
     # sys.argv[0] like they would in C#.
     if len(sys.argv) > 1:
-        # `python src/search.py "some query"` -> run just that one query.
+        # `python src/search/vector_search.py "some query"` -> run just that one query.
         _print_results(sys.argv[1], strategy)
     else:
         # No argument given -> fall back to the 10 built-in test queries,

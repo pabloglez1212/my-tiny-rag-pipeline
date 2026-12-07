@@ -101,7 +101,7 @@ def embed(texts: list[str]) -> np.ndarray:
 
 if __name__ == "__main__":
     # Same idiom as fetch.py: only runs when this file is executed directly
-    # (`python src/embedder.py`), not when embed() is imported elsewhere.
+    # (`python src/embedding/embedder.py`), not when embed() is imported elsewhere.
     sample_sentences = [
         "The Federal Reserve raised interest rates to combat inflation.",
         "Jerome Powell testified before Congress about monetary policy.",

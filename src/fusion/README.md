@@ -18,21 +18,98 @@ The evals (`evals/README.md`) show they fail on **different queries**. **Fusion*
 ## Choosing an algorithm: the optional `--fusion` / `fusion=` parameter
 
 ```
-.venv/bin/python src/hybrid_search.py "what is stagflation"                      # default: rrf
-.venv/bin/python src/hybrid_search.py "what is stagflation" --fusion zscore
-.venv/bin/python src/hybrid_search.py --fusion minmax                            # built-in test queries, minmax fusion
-.venv/bin/python src/hybrid_search.py --help
+.venv/bin/python src/search/hybrid_search.py "what is stagflation"                      # default: rrf
+.venv/bin/python src/search/hybrid_search.py "what is stagflation" --fusion zscore
+.venv/bin/python src/search/hybrid_search.py --fusion minmax                            # built-in test queries, minmax fusion
+.venv/bin/python src/search/hybrid_search.py --help
 ```
 
 ```python
-from hybrid_search import hybrid_search
+# Run from the project root. PYTHONPATH=src lets Python find the `search` and `fusion` packages:
+#   PYTHONPATH=src .venv/bin/python your_script.py
+from search.hybrid_search import hybrid_search
 hybrid_search("what is stagflation")                          # rrf (default — old behavior unchanged)
-hybrid_search("what is stagflation", fusion="weighted_rrf")   # pick by name
-hybrid_search("what is stagflation", fusion="weighted_rrf",
-              fusion_params={"weights": (2.0, 1.0)})           # optional algorithm parameters (BM25 counts double)
+hybrid_search("what is stagflation", fusion="zscore")         # pick by name
 ```
 
 Valid names: `rrf`, `weighted_rrf`, `minmax`, `zscore`, `combmnz`, `intent_weighted`. A typo raises a `ValueError` (or an argparse error on the CLI) that lists them. Results always carry a `fused_score` key, whatever the algorithm — compare **order**, not values (an RRF score is ~0.03, a z-score sum can be 4).
+
+## Passing weights to a weighted algorithm
+
+Three algorithms accept per-retriever **weights**: `weighted_rrf`, `minmax` and `zscore`. (`rrf`, `combmnz` have none; `intent_weighted` picks weights itself from the query's intent.)
+
+**The weights are a pair `(bm25, vector)`** — position 0 is BM25, position 1 is vector search (the order `hybrid_search()` passes the lists in). They are **relative**: `(2, 1)` and `(1, 0.5)` give the same ranking. Giving the wrong *number* of weights is rejected with a clear error, never silently ignored.
+
+**1. From the command line — `--weights bm25,vector`:**
+
+```
+.venv/bin/python src/search/hybrid_search.py "Volcker" --fusion weighted_rrf --weights 3,1     # BM25 counts triple
+.venv/bin/python src/search/hybrid_search.py "Volcker" --fusion weighted_rrf --weights 1,3     # vector counts triple
+.venv/bin/python src/search/hybrid_search.py "Volcker" --fusion minmax --weights 2,1
+```
+
+Real output for the first two — only the **third** result changes:
+
+```
+--weights 3,1  ->  1. stagflation   2. inflation   3. information_retrieval
+--weights 1,3  ->  1. stagflation   2. inflation   3. generative_artificial_intelligence
+```
+
+Why, using each document's rank in each retriever's own list (checked by running both searches separately):
+
+| document | BM25 rank | vector rank |
+|---|---|---|
+| `stagflation` | 1 | 1 |
+| `inflation` | 7 | 4 |
+| `information_retrieval` | 13 | 8 |
+| `generative_artificial_intelligence` | 16 | **2** |
+
+- `stagflation` is #1 in *both* lists, so no weighting can dislodge it. `inflation` is mid-pack in both, but consistently so, which beats being great in one list and poor in the other.
+- The third slot is a contest between `information_retrieval` (13th and 8th) and `generative_artificial_intelligence` (16th, but vector's **2nd**). Plain RRF, `(1,1)`, favours the one vector loves. With BM25 weighted ×3, BM25's small edge for `information_retrieval` (13th vs 16th) is amplified and outweighs vector's large edge for the other (8th vs 2nd): `3/73 + 1/68 = 0.0558` vs `3/76 + 1/62 = 0.0556` — a near tie that the weights tip. With vector ×3 it flips back.
+- Takeaway: **weights only change anything where the retrievers disagree or the margins are thin**, and here "Volcker" is a rare name that the embedding model blurs into unrelated results (vector's #2 and #3 are `generative_artificial_intelligence` and `misinformation`) — a small, concrete example of the `rare_term` weakness in the evals.
+
+**2. From Python — `fusion_params`:**
+
+```python
+from search.hybrid_search import hybrid_search
+
+results = hybrid_search(
+    "Volcker",
+    fusion="weighted_rrf",
+    fusion_params={"weights": (3.0, 1.0)},   # (bm25, vector); the dict is passed to the algorithm's constructor
+    k_final=3,
+)
+for r in results:
+    print(r["id"], round(r["fused_score"], 4))
+```
+
+**3. Using an algorithm directly on your own result lists** (no search needed — handy for experiments and tests). Each retriever's list is `[{"id", "score", "rank"}, ...]`, best first, rank starting at 1:
+
+```python
+from fusion.fusion_algorithms import get_fusion_algorithm, MinMaxFusion
+
+bm25   = [{"id": "A", "score": 9.0,  "rank": 1}, {"id": "B", "score": 3.0,  "rank": 2}, {"id": "C", "score": 1.0, "rank": 3}]
+vector = [{"id": "B", "score": 0.82, "rank": 1}, {"id": "C", "score": 0.80, "rank": 2}]
+
+equal  = get_fusion_algorithm("weighted_rrf", weights=(1.0, 1.0))   # by name + constructor arguments
+bm25x3 = get_fusion_algorithm("weighted_rrf", weights=(3.0, 1.0))
+scored = MinMaxFusion(weights=(3.0, 1.0))                            # or build the class yourself
+
+for algo in (equal, bm25x3, scored):
+    print([(r["id"], round(r["fused_score"], 4)) for r in algo.fuse([bm25, vector])])  # results_list order = weights order
+```
+
+Real output — note how the *same* weights have different effects depending on the algorithm:
+
+```
+weighted_rrf (1,1) -> B 0.0325, C 0.0320, A 0.0164     # B wins: ranked well in BOTH lists (agreement)
+weighted_rrf (3,1) -> B 0.0648, C 0.0637, A 0.0492     # A closes in, but B still wins on agreement
+minmax       (3,1) -> A 3.0000, B 1.7500, C 0.0000     # A wins outright: BM25's score for A is far above its rest, and x3 keeps that gap
+```
+
+That last contrast is the heart of rank-based vs score-based fusion: weighting BM25 ×3 can't make RRF follow BM25's runaway #1 (ranks only say "1st"), but min-max keeps the *size* of BM25's lead and so follows it.
+
+**Where the weights belong in the evals:** `evals/run_evals.py` evaluates two fixed weighted variants (`hybrid_weighted_rrf_bm25x2`, `hybrid_weighted_rrf_vecx2`); to try your own, add a line next to them in `SYSTEMS`. Beware tuning weights until the eval numbers rise — with 56 queries that fits the eval, not the search.
 
 Comparing them with numbers:
 
@@ -66,7 +143,7 @@ A third idea sits on top of both: **adapt to the query** (intent-weighted) — b
 ## The algorithms in detail
 
 ### RRF — Reciprocal Rank Fusion (`rrf`)
-`score(id) = Σ over lists 1 / (k + rank)`, with k = 60. A document gains points from every list it appears in, and more for a high rank. Because it never reads a score, the BM25-vs-cosine scale problem disappears. `k` dampens the top: small k makes #1 dominate; huge k flattens everything (the detailed argument is in `reciprocal_rank_fusion()`'s docstring in `src/hybrid_search.py`). This is the **baseline** every other algorithm has to beat.
+`score(id) = Σ over lists 1 / (k + rank)`, with k = 60. A document gains points from every list it appears in, and more for a high rank. Because it never reads a score, the BM25-vs-cosine scale problem disappears. `k` dampens the top: small k makes #1 dominate; huge k flattens everything (the detailed argument is in `reciprocal_rank_fusion()`'s docstring in `src/search/hybrid_search.py`). This is the **baseline** every other algorithm has to beat.
 
 ### Weighted RRF (`weighted_rrf`)
 `score(id) = Σ weights[i] / (k + rank_i)`. Same as RRF, but BM25 and vector can be trusted unequally (`weights=(2, 1)` = "BM25 counts double"). The cheapest possible upgrade, and the direct response to the eval finding that BM25 wins `rare_term`/`needle` queries while vector wins `vocab_mismatch`. The catch: *one* global weight pair has to serve all query types — raising BM25's weight helps `rare_term` and hurts `vocab_mismatch`. That tension is the motivation for the intent-weighted variant.
@@ -81,7 +158,7 @@ Same idea, but standardize with `(s − mean)/std` so the whole distribution mat
 `score = (sum of min-max scores) × (number of lists containing the doc)`. It makes "both systems agree" a first-class signal: a doc found by both has its sum doubled. Name decoded: *M*ultiply by the *N*umber of non-*Z*ero scores. Classic result from the TREC-era fusion literature (Fox & Shaw, 1994).
 
 ### Intent-weighted fusion (`intent_weighted`)
-Ask the LLM classifier (`src/classifier.py`) for the query's intent, look up weights in `INTENT_WEIGHTS` (navigational → lean lexical, exploratory → lean semantic, factual → equal), then run weighted RRF. This is the "router" idea made concrete: classify first, then decide *how* to retrieve. Costs one Haiku call per query, so judge it on *gain per cost*, not gain alone — if plain `weighted_rrf` gets most of the improvement for free, the LLM call may not pay for itself.
+Ask the LLM classifier (`src/classification/classifier.py`) for the query's intent, look up weights in `INTENT_WEIGHTS` (navigational → lean lexical, exploratory → lean semantic, factual → equal), then run weighted RRF. This is the "router" idea made concrete: classify first, then decide *how* to retrieve. Costs one Haiku call per query, so judge it on *gain per cost*, not gain alone — if plain `weighted_rrf` gets most of the improvement for free, the LLM call may not pay for itself.
 
 ## Results
 
