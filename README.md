@@ -27,6 +27,8 @@ Every command uses `.venv/bin/python` explicitly so it runs inside the virtual e
 .venv/bin/python src/search/hybrid_search.py "Volcker" --fusion weighted_rrf --weights 3,1
 .venv/bin/python evals/run_evals.py --breakdown         # 4. measure search quality
 .venv/bin/python src/clustering/run_clustering.py --algorithms kmeans --show kmeans --plot   # 5. find topic groups
+.venv/bin/python src/personalization/run_personalization.py        # 6. compare recommenders on simulated readers
+.venv/bin/python src/personalization/personalized_search.py "Volcker" --user macro_watcher_00   # 7. search re-ranked for one reader
 ```
 
 ## Module guide — read the README in each folder
@@ -41,9 +43,10 @@ Every command uses `.venv/bin/python` explicitly so it runs inside the virtual e
 | [`src/fusion/`](src/fusion/README.md) | `fusion_algorithms.py` — 6 ways to merge rankings | RRF vs score normalization, passing weights, comparison table and results |
 | [`src/classification/`](src/classification/README.md) | `classifier.py` — LLM query-intent router | the router pattern, silent-fallback trap, authentication |
 | [`src/clustering/`](src/clustering/README.md) | k-means / agglomerative / GMM / HDBSCAN, metrics, cluster maps | what clustering is (from zero), choosing K, silhouette/ARI/NMI, reading t-SNE maps honestly, results on our corpus |
+| [`src/personalization/`](src/personalization/README.md) | recommenders (content, item/user-kNN, SVD, hybrid), personalized search, simulated readers | recommender-systems concepts from zero, cold start, the relevance-vs-personalization trade-off, why simulated results need care |
 | [`evals/`](evals/README.md) | `run_evals.py`, `metrics.py`, `queries.json` | recall@k, precision@k, MRR, nDCG; the labeled query set; how to read results honestly |
 
-**Suggested reading order:** ingestion → chunking → embedding → indexing → search → evals → fusion → classification → clustering.
+**Suggested reading order:** ingestion → chunking → embedding → indexing → search → evals → fusion → classification → clustering → personalization.
 
 ## Corpus at a glance
 
@@ -85,6 +88,8 @@ src/
   clustering/     clustering_algorithms.py, clustering_metrics.py, cluster_labels.py,
                   dimensionality.py, visualize.py, run_clustering.py, data.py,
                   selftest.py, themes.json                         + README.md
+  personalization/ simulation.py, recommenders.py, personalized_search.py,
+                  run_personalization.py, selftest.py                + README.md
 evals/            run_evals.py, metrics.py, queries.json            + README.md
 ```
 
@@ -96,10 +101,11 @@ Hand-computed checks (expected values worked out in comments so you can redo the
 .venv/bin/python evals/metrics.py            # recall/precision/MRR/nDCG
 .venv/bin/python src/fusion/selftest.py      # all fusion algorithms
 .venv/bin/python src/clustering/selftest.py  # clustering algorithms and metrics
+.venv/bin/python src/personalization/selftest.py  # recommenders, re-ranking, simulation
 ```
 
 ## Status and roadmap
 
-Done: ingestion, three chunkers, embeddings, vector + BM25 + hybrid search, six fusion algorithms, an LLM intent classifier, a 56-query graded eval suite, and clustering (5 algorithms, quality metrics, cluster maps).
+Done: ingestion, three chunkers, embeddings, vector + BM25 + hybrid search, six fusion algorithms, an LLM intent classifier, a 56-query graded eval suite, clustering (5 algorithms, quality metrics, cluster maps), and personalization (7 recommenders, personalized search, simulated readers).
 Not yet measured: `intent_weighted` fusion (needs Anthropic credentials — see `src/classification/README.md`).
-Next: use clusters inside search (diversify/group/route results), then personalization. `src/clustering/themes.json` is a draft awaiting your review.
+Next: diversity-aware re-ranking (use clusters to avoid showing ten near-duplicates), exploration, and a feedback-loop simulation (see `src/personalization/README.md` section 11). `src/clustering/themes.json` is a draft awaiting your review.
