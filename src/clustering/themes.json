@@ -1,0 +1,40 @@
+{
+  "_about": "DRAFT ground truth for judging clustering: which topic theme each of the 75 articles belongs to. Written by Claude from topic knowledge, NOT yet reviewed by a human. Each article has exactly one theme, which is a simplification: many articles genuinely straddle two (see 'uncertain'). Clustering scores (ARI/NMI/purity) are only as trustworthy as this file.",
+  "_how_to_edit": "To change a label, move the article id to another list inside 'themes' (each article must be in exactly one list). 'uncertain' is notes only; editing it changes no scores.",
+  "themes": {
+    "central_banking": ["federal_reserve", "federal_open_market_committee", "jerome_powell", "monetary_policy", "interest_rate", "federal_funds_rate", "quantitative_easing"],
+    "macro_indicators": ["inflation", "consumer_price_index", "gross_domestic_product", "unemployment", "stagflation", "economy_of_the_united_states"],
+    "economic_crises": ["recession", "great_depression", "great_recession", "subprime_mortgage_crisis"],
+    "markets_and_crypto": ["stock_market", "bond_finance", "dow_jones_industrial_average", "bitcoin", "cryptocurrency"],
+    "ai_and_machine_learning": ["artificial_intelligence", "machine_learning", "deep_learning", "neural_network_machine_learning", "natural_language_processing", "transformer_deep_learning_architecture", "large_language_model", "generative_artificial_intelligence", "chatgpt", "openai", "nvidia"],
+    "search_and_retrieval": ["information_retrieval", "search_engine", "google_search"],
+    "climate_and_energy": ["climate_change", "global_warming", "greenhouse_gas", "paris_agreement", "renewable_energy", "solar_power", "nuclear_power", "electric_vehicle"],
+    "us_politics_and_law": ["supreme_court_of_the_united_states", "roe_v_wade", "first_amendment_to_the_united_states_constitution", "constitution_of_the_united_states", "united_states_congress", "donald_trump", "joe_biden"],
+    "geopolitics_and_war": ["russian_invasion_of_ukraine", "nato", "european_union", "vladimir_putin", "volodymyr_zelenskyy", "israel_hamas_war", "china"],
+    "health_and_medicine": ["covid_19_pandemic", "vaccine", "crispr", "mental_health"],
+    "space": ["nasa", "james_webb_space_telescope"],
+    "media_and_culture": ["journalism", "newspaper", "social_media", "misinformation", "the_new_york_times", "the_washington_post", "netflix", "wordle"],
+    "sports": ["fifa_world_cup", "olympic_games", "national_basketball_association"]
+  },
+  "uncertain": {
+    "nvidia": "A company: could be 'markets' (stock/finance) or 'AI' (GPU hardware behind it). Put in AI.",
+    "misinformation": "Media theme or AI/politics? Put in media.",
+    "china": "Geopolitics or economy? Put in geopolitics.",
+    "donald_trump": "US politics, but also heavily geopolitics (Ukraine, tariffs). Put in US politics.",
+    "joe_biden": "Same as donald_trump.",
+    "the_new_york_times": "Media, but the article also covers Wordle/Games and its business.",
+    "wordle": "A game owned by the NYT: media/culture or its own 'games' theme? Put in media.",
+    "bitcoin": "Crypto/markets, but also technology (blockchain).",
+    "cryptocurrency": "Same as bitcoin.",
+    "great_recession": "An economic crisis, but it is also a markets/finance story and overlaps subprime_mortgage_crisis.",
+    "subprime_mortgage_crisis": "Same as great_recession.",
+    "covid_19_pandemic": "Health, but with major economic and political content.",
+    "federal_funds_rate": "Central banking vs macro indicators: it is the policy rate.",
+    "interest_rate": "Central banking vs markets (bonds).",
+    "european_union": "Geopolitics vs economy.",
+    "electric_vehicle": "Climate/energy vs technology/industry.",
+    "stagflation": "Macro indicators vs economic crises.",
+    "recession": "Economic crises vs macro indicators.",
+    "search_and_retrieval": "Only 3 articles and arguably a subtopic of AI/tech: a deliberately small, hard-to-find group."
+  }
+}

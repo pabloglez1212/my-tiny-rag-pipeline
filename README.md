@@ -26,6 +26,7 @@ Every command uses `.venv/bin/python` explicitly so it runs inside the virtual e
 .venv/bin/python src/search/hybrid_search.py "what is stagflation"            # 3. search: BM25 vs vector vs fused
 .venv/bin/python src/search/hybrid_search.py "Volcker" --fusion weighted_rrf --weights 3,1
 .venv/bin/python evals/run_evals.py --breakdown         # 4. measure search quality
+.venv/bin/python src/clustering/run_clustering.py --algorithms kmeans --show kmeans --plot   # 5. find topic groups
 ```
 
 ## Module guide — read the README in each folder
@@ -39,9 +40,10 @@ Every command uses `.venv/bin/python` explicitly so it runs inside the virtual e
 | [`src/search/`](src/search/README.md) | `vector_search.py`, `bm25_index.py`, `hybrid_search.py` | cosine search, the BM25 formula, why hybrid, comparison on the evals |
 | [`src/fusion/`](src/fusion/README.md) | `fusion_algorithms.py` — 6 ways to merge rankings | RRF vs score normalization, passing weights, comparison table and results |
 | [`src/classification/`](src/classification/README.md) | `classifier.py` — LLM query-intent router | the router pattern, silent-fallback trap, authentication |
+| [`src/clustering/`](src/clustering/README.md) | k-means / agglomerative / GMM / HDBSCAN, metrics, cluster maps | what clustering is (from zero), choosing K, silhouette/ARI/NMI, reading t-SNE maps honestly, results on our corpus |
 | [`evals/`](evals/README.md) | `run_evals.py`, `metrics.py`, `queries.json` | recall@k, precision@k, MRR, nDCG; the labeled query set; how to read results honestly |
 
-**Suggested reading order:** ingestion → chunking → embedding → indexing → search → evals → fusion → classification.
+**Suggested reading order:** ingestion → chunking → embedding → indexing → search → evals → fusion → classification → clustering.
 
 ## Corpus at a glance
 
@@ -80,6 +82,9 @@ src/
   search/         vector_search.py, bm25_index.py, hybrid_search.py + README.md
   fusion/         fusion_algorithms.py, selftest.py                 + README.md
   classification/ classifier.py                                     + README.md
+  clustering/     clustering_algorithms.py, clustering_metrics.py, cluster_labels.py,
+                  dimensionality.py, visualize.py, run_clustering.py, data.py,
+                  selftest.py, themes.json                         + README.md
 evals/            run_evals.py, metrics.py, queries.json            + README.md
 ```
 
@@ -90,10 +95,11 @@ Hand-computed checks (expected values worked out in comments so you can redo the
 ```
 .venv/bin/python evals/metrics.py            # recall/precision/MRR/nDCG
 .venv/bin/python src/fusion/selftest.py      # all fusion algorithms
+.venv/bin/python src/clustering/selftest.py  # clustering algorithms and metrics
 ```
 
 ## Status and roadmap
 
-Done: ingestion, three chunkers, embeddings, vector + BM25 + hybrid search, six fusion algorithms, an LLM intent classifier, and a 56-query graded eval suite.
+Done: ingestion, three chunkers, embeddings, vector + BM25 + hybrid search, six fusion algorithms, an LLM intent classifier, a 56-query graded eval suite, and clustering (5 algorithms, quality metrics, cluster maps).
 Not yet measured: `intent_weighted` fusion (needs Anthropic credentials — see `src/classification/README.md`).
-Next: clustering, personalization.
+Next: use clusters inside search (diversify/group/route results), then personalization. `src/clustering/themes.json` is a draft awaiting your review.
